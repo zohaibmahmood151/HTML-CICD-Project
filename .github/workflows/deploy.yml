@@ -9,19 +9,35 @@ on:
   workflow_dispatch:
 
 jobs:
-  deploy:
+
+  # CI - Continuous Integration
+  CI:
+    name: Continuous Integration
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Test HTML File
+      - name: Validate HTML File
         run: |
           test -s index.html
           echo "HTML validation successful"
 
-      - name: Setup SSH
+      - name: CI Completed
+        run: echo "Continuous Integration Successful!"
+
+  # CD - Continuous Deployment
+  CD:
+    name: Continuous Deployment
+    needs: CI
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
         env:
           EC2_HOST: ${{ secrets.EC2_HOST }}
           EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
@@ -47,5 +63,5 @@ jobs:
             "$EC2_USERNAME@$EC2_HOST" \
             "sudo install -o www-data -g www-data -m 644 /tmp/index.html /var/www/html/index.html && rm /tmp/index.html"
 
-      - name: Deployment Complete
-        run: echo "Website deployed successfully!"
+      - name: CD Completed
+        run: echo "Continuous Deployment Successful!"
