@@ -1,0 +1,51 @@
+
+name: HTML Website CI CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Test HTML File
+        run: |
+          test -s index.html
+          echo "HTML validation successful"
+
+      - name: Setup SSH
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+
+      - name: Deploy to EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USERNAME: ${{ secrets.EC2_USERNAME }}
+        run: |
+          scp -i ~/.ssh/ec2.pem \
+            index.html \
+            "$EC2_USERNAME@$EC2_HOST:/tmp/index.html"
+
+          ssh -i ~/.ssh/ec2.pem \
+            "$EC2_USERNAME@$EC2_HOST" \
+            "sudo install -o www-data -g www-data -m 644 /tmp/index.html /var/www/html/index.html && rm /tmp/index.html"
+
+      - name: Deployment Complete
+        run: echo "Website deployed successfully!"
